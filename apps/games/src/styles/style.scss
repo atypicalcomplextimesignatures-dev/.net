@@ -21,10 +21,11 @@
   border-radius: 0 !important; /* Strict square corners everywhere */
 }
 
+html,
 body {
-  font-family: var(--font-family);
-  background-color: #ffffff;
-  color: #121212;
+  font-family: var(--font-family) !important;
+  background-color: #ffffff !important;
+  color: #121212 !important;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
@@ -93,6 +94,8 @@ body {
   font-size: 0.85rem;
   color: #555;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .quick-play-form input {
@@ -524,6 +527,7 @@ body {
 }
 
 .field-row input[type="text"],
+.field-row input[type="password"],
 .field-row input[type="url"] {
   width: 100%;
   padding: 8px 10px;
@@ -555,7 +559,8 @@ body {
   font-size: 0.9rem;
   font-family: var(--font-family);
   font-weight: 600;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
 }
 
 .category-forms {

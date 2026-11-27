@@ -826,6 +826,18 @@ interface GuessItem {
       });
     }
 
+    const secretInput = document.getElementById('create-secret') as HTMLInputElement | null;
+    const secret = secretInput ? secretInput.value.trim() : '';
+    if (!secret) {
+      const msg = 'Please enter the admin passcode.';
+      creator.errorBox.textContent = msg;
+      creator.errorBox.classList.remove('hidden');
+      creator.errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast(msg, 3000);
+      secretInput?.focus();
+      return;
+    }
+
     const btn = document.getElementById('btn-publish-submit');
     btn.disabled = true;
     btn.textContent = 'Publishing...';
@@ -836,8 +848,6 @@ interface GuessItem {
         title: creator.titleInput.value.trim() || `Game #${slug}`,
         categories: categories
       };
-      const secretInput = document.getElementById('create-secret') as HTMLInputElement | null;
-      const secret = secretInput ? secretInput.value.trim() : '';
       await saveGame(newGame, secret);
 
       const url = `https://games.svenja.dev/c/${slug}`;
@@ -853,8 +863,11 @@ interface GuessItem {
         resetCreateForm();
       };
     } catch (err) {
-      creator.errorBox.textContent = err.message || 'Error saving puzzle.';
+      const msg = err.message || 'Error saving puzzle.';
+      creator.errorBox.textContent = msg;
       creator.errorBox.classList.remove('hidden');
+      creator.errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast(msg, 3000);
     } finally {
       btn.disabled = false;
       btn.textContent = 'Save & Publish';

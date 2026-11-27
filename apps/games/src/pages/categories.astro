@@ -83,8 +83,6 @@ import "../styles/style.scss";
         <button type="button" id="btn-fill-example" class="link-btn">Fill sample data</button>
       </div>
 
-      <div id="create-error" class="form-error hidden"></div>
-
       <form id="create-form" class="create-form">
         <div class="field-row">
           <label for="create-slug">Game URL</label>
@@ -153,8 +151,10 @@ import "../styles/style.scss";
 
         <div class="field-row">
           <label for="create-secret">Admin Passcode</label>
-          <input id="create-secret" type="password" placeholder="Passcode to publish to Google Sheets" autocomplete="off" />
+          <input id="create-secret" type="password" placeholder="Enter admin passcode" required autocomplete="off" />
         </div>
+
+        <div id="create-error" class="form-error hidden"></div>
 
         <div class="form-actions">
           <button type="button" id="btn-cancel-create" class="btn-action">Cancel</button>
