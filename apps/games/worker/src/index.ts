@@ -205,6 +205,18 @@ async function handlePost(request: Request, env: Env): Promise<Response> {
     const completedAt = new Date().toISOString();
     const resultId = crypto.randomUUID();
 
+    const alreadySubmitted = await env.DB.prepare(
+      'SELECT 1 FROM results WHERE game_id = ?1 AND LOWER(player_name) = LOWER(?2)'
+    )
+      .bind(gameId, playerName)
+      .first();
+    if (alreadySubmitted) {
+      return jsonResponse(
+        { success: false, error: 'A score for this name has already been submitted for this puzzle.' },
+        409
+      );
+    }
+
     await env.DB.prepare(
       `INSERT INTO results (id, game_id, player_name, solved, mistakes_remaining, guess_count, emojis, completed_at)
        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`

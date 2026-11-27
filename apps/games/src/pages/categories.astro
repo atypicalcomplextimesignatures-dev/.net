@@ -10,13 +10,12 @@ import "../styles/style.scss";
     <div class="header-content">
       <div class="header-left">
         <a href="/categories" id="nav-logo" class="logo">Categories</a>
-        <span id="current-puzzle-id" class="puzzle-id-tag hidden"></span>
       </div>
 
       <!-- Play By ID Bar (sits in between on desktop, second row on mobile) -->
       <div id="quick-play-bar" class="quick-play-bar">
         <form id="quick-play-form" class="quick-play-form">
-          <span class="url-prefix">games.svenja.dev/c/</span>
+          <button type="button" id="btn-prefix-qr" class="url-prefix url-prefix-btn" title="Click to show QR code">games.svenja.dev/c/</button>
           <input id="quick-play-input" type="text" placeholder="game-id" required autocomplete="off" />
           <button type="submit" class="btn-sm">Play</button>
         </form>

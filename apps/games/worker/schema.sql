@@ -19,3 +19,6 @@ CREATE TABLE IF NOT EXISTS results (
 
 CREATE INDEX IF NOT EXISTS idx_results_game_id_completed
   ON results (game_id, completed_at DESC);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_results_game_player
+  ON results (game_id, LOWER(player_name));

@@ -47,6 +47,9 @@ interface GuessItem {
   const STORAGE_GAMES_PREFIX = 'categories_game_';
   const STORAGE_RESULTS_PREFIX = 'categories_results_';
   const STORAGE_PLAYER_NAME = 'categories_player_name';
+  const STORAGE_DEVICE_ID = 'categories_device_id';
+  const STORAGE_SUBMITTED_PREFIX = 'categories_submitted_';
+  const STORAGE_PENDING_RESULT = 'categories_pending_result';
 
   // Cloudflare Worker API URL
   const API_URL = 'https://games.svenja.dev/api';
@@ -88,6 +91,7 @@ interface GuessItem {
   let mistakesRemaining = 4;
   let guessHistory: GuessItem[] = [];
   let isRevealing = false;
+  let resultsLocked = false;
 
   // DOM Elements
   const views = {
@@ -97,7 +101,7 @@ interface GuessItem {
 
   const header = {
     logo: document.getElementById('nav-logo'),
-    puzzleIdTag: document.getElementById('current-puzzle-id'),
+    btnPrefixQr: document.getElementById('btn-prefix-qr'),
     btnNavCreate: document.getElementById('btn-nav-create'),
     btnNavHelp: document.getElementById('btn-nav-help'),
     quickPlayBar: document.getElementById('quick-play-bar'),
@@ -264,6 +268,38 @@ interface GuessItem {
     return cleanId;
   }
 
+  function getDeviceId(): string {
+    let id = localStorage.getItem(STORAGE_DEVICE_ID);
+    if (!id) {
+      id = typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `dev_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      localStorage.setItem(STORAGE_DEVICE_ID, id);
+    }
+    return id;
+  }
+
+  function getDeviceFallbackName(): string {
+    const id = getDeviceId();
+    const ua = navigator.userAgent || '';
+    let label = 'Device';
+    if (/iPhone/i.test(ua)) label = 'iPhone';
+    else if (/iPad/i.test(ua)) label = 'iPad';
+    else if (/Android/i.test(ua)) label = 'Android';
+    else if (/Mac/i.test(ua)) label = 'Mac';
+    else if (/Windows/i.test(ua)) label = 'Windows';
+    else if (/Linux/i.test(ua)) label = 'Linux';
+    return `${label}-${id.slice(0, 4)}`;
+  }
+
+  function hasSubmittedGame(gameId: string): boolean {
+    return localStorage.getItem(`${STORAGE_SUBMITTED_PREFIX}${gameId.toLowerCase()}`) === '1';
+  }
+
+  function markGameSubmitted(gameId: string): void {
+    localStorage.setItem(`${STORAGE_SUBMITTED_PREFIX}${gameId.toLowerCase()}`, '1');
+  }
+
   async function submitScore(gameId, playerName, solved, mistakesLeft, guessCount, emojis) {
     const cleanId = gameId.trim().toLowerCase();
     const item = {
@@ -280,25 +316,48 @@ interface GuessItem {
 
     const apiUrl = getApiUrl();
     if (apiUrl) {
-      try {
-        await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'submitResult',
-            gameId: cleanId,
-            playerName: item.playerName,
-            solved: item.solved,
-            mistakesRemaining: item.mistakesRemaining,
-            guessCount: item.guessCount,
-            emojis: item.emojis
-          })
-        });
-      } catch (e) {
-        console.warn('Could not post score to Google Sheets:', e);
+      const r = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'submitResult',
+          gameId: cleanId,
+          playerName: item.playerName,
+          solved: item.solved,
+          mistakesRemaining: item.mistakesRemaining,
+          guessCount: item.guessCount,
+          emojis: item.emojis
+        })
+      });
+      const data = await r.json();
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to save score');
       }
     }
     return item;
+  }
+
+  async function flushPendingResult() {
+    try {
+      const raw = localStorage.getItem(STORAGE_PENDING_RESULT);
+      if (!raw) return;
+      localStorage.removeItem(STORAGE_PENDING_RESULT);
+      const pending = JSON.parse(raw);
+      if (!pending || !pending.gameId || hasSubmittedGame(pending.gameId)) return;
+
+      const fallbackName = localStorage.getItem(STORAGE_PLAYER_NAME) || getDeviceFallbackName();
+      markGameSubmitted(pending.gameId);
+      await submitScore(
+        pending.gameId,
+        fallbackName,
+        pending.solved,
+        pending.mistakesRemaining,
+        pending.guessCount,
+        pending.emojis
+      );
+    } catch (err) {
+      console.warn('Auto-submit pending result failed:', err);
+    }
   }
 
   // ================= ROUTING =================
@@ -336,11 +395,8 @@ interface GuessItem {
     views.create.classList.add('hidden');
 
     if (id !== 'demo') {
-      header.puzzleIdTag.textContent = `#${id}`;
-      header.puzzleIdTag.classList.remove('hidden');
       header.quickPlayInput.value = id;
     } else {
-      header.puzzleIdTag.classList.add('hidden');
       header.quickPlayInput.value = '';
     }
 
@@ -350,7 +406,6 @@ interface GuessItem {
   function showCreateView() {
     views.play.classList.add('hidden');
     views.create.classList.remove('hidden');
-    header.puzzleIdTag.classList.add('hidden');
     resetCreateForm();
   }
 
@@ -531,7 +586,19 @@ interface GuessItem {
       updateButtons();
 
       if (solvedCategories.length === 4) {
-        setTimeout(() => triggerGameOver(true), 600);
+        isRevealing = true;
+        updateButtons();
+        const congrats =
+          mistakesRemaining === 4
+            ? 'Perfection! All 4 solved!'
+            : mistakesRemaining >= 2
+              ? 'Splendid! All 4 solved!'
+              : 'Phew! All 4 solved!';
+        showToast(congrats, 2000);
+        setTimeout(() => {
+          isRevealing = false;
+          triggerGameOver(true);
+        }, 1800);
       }
     } else {
       play.tileGrid.classList.add('shake');
@@ -579,36 +646,105 @@ interface GuessItem {
     results.sub.textContent = currentGame.title || `Puzzle #${currentGame.id}`;
     results.grid.textContent = emojiStr;
 
-    const savedName = localStorage.getItem(STORAGE_PLAYER_NAME) || '';
-    results.playerNameInput.value = savedName;
-    results.scoreForm.classList.remove('hidden');
-    results.scoreSavedMsg.classList.add('hidden');
+    if (hasSubmittedGame(currentGame.id)) {
+      results.scoreForm.classList.add('hidden');
+      results.scoreSavedMsg.textContent = '✓ Score already submitted for this puzzle.';
+      results.scoreSavedMsg.classList.remove('hidden');
+      setResultsLocked(false);
+    } else {
+      const savedName = localStorage.getItem(STORAGE_PLAYER_NAME) || '';
+      results.playerNameInput.value = savedName;
+      results.scoreForm.classList.remove('hidden');
+      results.scoreSavedMsg.textContent = '✓ Score saved to leaderboard!';
+      results.scoreSavedMsg.classList.add('hidden');
+      localStorage.setItem(
+        STORAGE_PENDING_RESULT,
+        JSON.stringify({
+          gameId: currentGame.id,
+          solved: won,
+          mistakesRemaining,
+          guessCount: guessHistory.length,
+          emojis: emojiStr
+        })
+      );
+      setResultsLocked(true);
+    }
+
     if (results.qrWrap) results.qrWrap.classList.add('hidden');
     if (results.btnToggleQr) results.btnToggleQr.textContent = 'Show QR Code';
 
     openModal(modals.results);
+    if (resultsLocked) {
+      setTimeout(() => results.playerNameInput.focus(), 50);
+    }
   }
 
   function renderQrCode(container, url, size = 160) {
     if (!container || typeof QRCode === 'undefined') return;
     container.innerHTML = '';
-    new QRCode(container, {
+    const temp = document.createElement('div');
+    const qr = new QRCode(temp, {
       text: url,
       width: size,
       height: size,
       colorDark: '#000000',
       colorLight: '#ffffff',
-      correctLevel: QRCode.CorrectLevel.M
+      correctLevel: QRCode.CorrectLevel.H
     });
+
+    const model = qr && qr._oQRCode;
+    if (!model || typeof model.getModuleCount !== 'function') {
+      container.appendChild(temp);
+      return;
+    }
+
+    const count = model.getModuleCount();
+    const mid = Math.floor(count / 2);
+    const clearHalf = count >= 29 ? 5 : 4; // 11x11 or 9x9 exact module cutout
+
+    let paths = '';
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
+        if (Math.abs(r - mid) <= clearHalf && Math.abs(c - mid) <= clearHalf) continue;
+        if (model.isDark(r, c)) {
+          paths += `M${c},${r}h1v1h-1z`;
+        }
+      }
+    }
+
+    const hx = mid - 4;
+    const hy = mid - 4;
+    container.innerHTML = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${count} ${count}" width="${size}" height="${size}" shape-rendering="crispEdges" style="display:block;background:#ffffff">
+        <path fill="#000000" d="${paths}"/>
+        <g transform="translate(${hx}, ${hy})">
+          <path fill="#ffd47d" d="M1 0h2v1h1v1h1V1h1V0h2v1h1v4H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V1h1V0z"/>
+        </g>
+      </svg>
+    `;
   }
 
   // ================= MODALS =================
+  function setResultsLocked(locked: boolean) {
+    resultsLocked = locked;
+    const closeBtn = modals.results?.querySelector('[data-close="modal-results"]');
+    if (closeBtn) {
+      closeBtn.classList.toggle('hidden', locked);
+    }
+  }
+
   function openModal(el) {
     if (el) el.classList.remove('hidden');
   }
 
   function closeModal(el) {
-    if (el) el.classList.add('hidden');
+    if (!el) return;
+    if (el === modals.results && resultsLocked) {
+      showToast('Please enter your name and save your score first!');
+      results.playerNameInput.focus();
+      return;
+    }
+    el.classList.add('hidden');
   }
 
   document.querySelectorAll('[data-close]').forEach((btn) => {
@@ -628,9 +764,20 @@ interface GuessItem {
   results.scoreForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = results.playerNameInput.value.trim();
-    if (!name || !currentGame) return;
+    if (!name || !currentGame) {
+      showToast('Please enter your name first!');
+      results.playerNameInput.focus();
+      return;
+    }
 
-    localStorage.setItem(STORAGE_PLAYER_NAME, name);
+    if (hasSubmittedGame(currentGame.id)) {
+      results.scoreForm.classList.add('hidden');
+      results.scoreSavedMsg.textContent = '✓ Score already submitted for this puzzle.';
+      results.scoreSavedMsg.classList.remove('hidden');
+      setResultsLocked(false);
+      return;
+    }
+
     const won = solvedCategories.length === 4;
     const btn = results.scoreForm.querySelector('button[type="submit"]');
     btn.disabled = true;
@@ -644,12 +791,17 @@ interface GuessItem {
         guessHistory.length,
         results.grid.textContent
       );
+      localStorage.setItem(STORAGE_PLAYER_NAME, name);
+      localStorage.removeItem(STORAGE_PENDING_RESULT);
+      markGameSubmitted(currentGame.id);
       currentResults.unshift(item);
       results.scoreForm.classList.add('hidden');
+      results.scoreSavedMsg.textContent = '✓ Score saved to leaderboard!';
       results.scoreSavedMsg.classList.remove('hidden');
-    } catch {
-      results.scoreForm.classList.add('hidden');
-      results.scoreSavedMsg.classList.remove('hidden');
+      setResultsLocked(false);
+    } catch (err) {
+      showToast(err?.message || 'Could not save score. Try a different name.', 3000);
+      results.playerNameInput.focus();
     } finally {
       btn.disabled = false;
     }
@@ -693,11 +845,21 @@ interface GuessItem {
   }
 
   results.btnOpenLeaderboard.addEventListener('click', () => {
+    if (resultsLocked) {
+      showToast('Please enter your name and save your score first!');
+      results.playerNameInput.focus();
+      return;
+    }
     closeModal(modals.results);
     openLeaderboard();
   });
 
   results.btnPlayAgain.addEventListener('click', () => {
+    if (resultsLocked) {
+      showToast('Please enter your name and save your score first!');
+      results.playerNameInput.focus();
+      return;
+    }
     closeModal(modals.results);
     if (currentGame) initBoard(currentGame);
   });
@@ -906,15 +1068,16 @@ interface GuessItem {
     const modalQrLink = document.getElementById('modal-qr-link');
     const modalQrTitle = document.getElementById('qr-modal-title');
     if (modalQrTitle) modalQrTitle.textContent = `Share #${currentGame.id}`;
-    if (modalQrLink) modalQrLink.value = url;
+    if (modalQrLink) {
+      modalQrLink.value = currentGame.id;
+      modalQrLink.dataset.url = url;
+    }
     openModal(modals.qr);
     renderQrCode(modalQrEl, url, 180);
   }
 
-  if (header.puzzleIdTag) {
-    header.puzzleIdTag.style.cursor = 'pointer';
-    header.puzzleIdTag.title = 'Click to show QR code';
-    header.puzzleIdTag.addEventListener('click', openQrModal);
+  if (header.btnPrefixQr) {
+    header.btnPrefixQr.addEventListener('click', openQrModal);
   }
 
   if (play.btnBoardQr) {
@@ -924,10 +1087,11 @@ interface GuessItem {
   const btnCopyModalQr = document.getElementById('btn-copy-modal-qr');
   if (btnCopyModalQr) {
     btnCopyModalQr.addEventListener('click', async () => {
-      const link = document.getElementById('modal-qr-link');
-      if (link && link.value) {
+      const link = document.getElementById('modal-qr-link') as HTMLInputElement | null;
+      const toCopy = link?.dataset.url || link?.value;
+      if (toCopy) {
         try {
-          await navigator.clipboard.writeText(link.value);
+          await navigator.clipboard.writeText(toCopy);
           showToast('Copied puzzle link!');
         } catch {
           showToast('Failed to copy');
@@ -963,5 +1127,6 @@ interface GuessItem {
   play.btnSubmit.addEventListener('click', submitGuess);
 
   // Start
+  flushPendingResult();
   route();
 })();

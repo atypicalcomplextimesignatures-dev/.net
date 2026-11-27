@@ -2,6 +2,7 @@
 interface SubOption {
   label: string;
   href: string;
+  disabled?: boolean;
 }
 
 interface Props {
@@ -43,7 +44,7 @@ const isHome = activeSection === "home";
 const defaultSubOptions: Record<string, SubOption[]> = {
   games: [
     { label: "categories", href: `${gamesUrl}/categories` },
-    { label: "charess", href: `${gamesUrl}/charess` },
+    { label: "charess", href: `${gamesUrl}/charess`, disabled: true },
   ],
   artwork: [],
   literature: [],
@@ -90,19 +91,26 @@ const mainSections = [
             <ul class="nav-links sub-links">
               {currentSubOptions.map((sub) => {
                 const isSubActive =
-                  currentPath === sub.label ||
-                  currentPath === `/${sub.label}` ||
-                  currentPath.startsWith(`/${sub.label}/`) ||
-                  currentPath.endsWith(`/${sub.label}`) ||
-                  currentPath.includes(sub.label);
+                  !sub.disabled &&
+                  (currentPath === sub.label ||
+                    currentPath === `/${sub.label}` ||
+                    currentPath.startsWith(`/${sub.label}/`) ||
+                    currentPath.endsWith(`/${sub.label}`) ||
+                    currentPath.includes(sub.label));
                 return (
                   <li>
-                    <a
-                      href={sub.href}
-                      class={`nav-item ${isSubActive ? "active" : ""}`}
-                    >
-                      {sub.label}
-                    </a>
+                    {sub.disabled ? (
+                      <span class="nav-item disabled" aria-disabled="true">
+                        {sub.label}
+                      </span>
+                    ) : (
+                      <a
+                        href={sub.href}
+                        class={`nav-item ${isSubActive ? "active" : ""}`}
+                      >
+                        {sub.label}
+                      </a>
+                    )}
                   </li>
                 );
               })}
@@ -182,6 +190,12 @@ const mainSections = [
       font-weight: 600;
       text-decoration: underline;
     }
+
+    &.disabled {
+      color: #6e6e7c;
+      cursor: default;
+      pointer-events: none;
+    }
   }
 
   .nav-back {
@@ -206,5 +220,9 @@ const mainSections = [
     font-weight: 700;
     font-size: 1.05rem;
     letter-spacing: 0.01em;
+
+    @media (max-width: 640px) {
+      display: none;
+    }
   }
 </style>
