@@ -1,0 +1,60 @@
+// =============================================================================
+// GLOBAL DESIGN TOKENS — atypicalcomplextimesignatures
+// =============================================================================
+
+// --- Core Brand Triad ---
+$color-primary-black: #16161d;
+$color-primary-yellow: #ffd47d; // Main accent
+$color-primary-white: #e2e2e2;
+
+// --- Surface Levels ---
+$color-bg: $color-primary-black;
+$color-surface-card: rgba(22, 22, 29, 0.85);
+$color-surface-card-hover: rgba(28, 28, 38, 0.95);
+$color-surface-nested: rgba(0, 0, 0, 0.25);
+$color-surface-input: #141419;
+
+// --- Borders & Dividers ---
+$border-subtle: rgba(255, 255, 255, 0.08);
+$border-dashed: rgba(255, 255, 255, 0.12);
+$border-divider: rgba(255, 255, 255, 0.25);
+$border-focus: rgba(255, 212, 125, 0.35);
+
+// --- Typography Colors ---
+$text-primary: $color-primary-white;
+$text-secondary: #9e9ea8;
+$text-tertiary: #6e6e7c;
+$text-accent: $color-primary-yellow;
+$text-accent-gold: $color-primary-yellow;
+
+// --- Functional Accents ---
+$accent-main: $color-primary-yellow;
+$accent-gold: $color-primary-yellow;
+$accent-coral: #ff7a59;
+$accent-cyan: #4de2f0;
+$accent-live-green: #19f30c;
+$accent-status-green: #48e58a;
+
+// --- Categories Game Palette ---
+$categories-yellow: #ff5a24;
+$categories-green: #19f30c;
+$categories-blue: #26c9ff;
+$categories-purple: #e60cf3;
+
+// --- Typography Stacks ---
+$font-branding: "Arbutus Slab", serif;
+$font-title: "Patua One", serif;
+$font-serif: "Arbutus Slab", serif;
+$font-regular: "Kotta One", serif;
+$font-body: "Kotta One", serif;
+$font-mono: "Martian Mono", monospace;
+
+// --- Radii ---
+$radius-sm: 4px;
+$radius-md: 8px;
+$radius-lg: 12px;
+$radius-full: 9999px;
+
+// --- Transitions ---
+$transition-fast: 0.15s ease;
+$transition-standard: 0.2s cubic-bezier(0.2, 0, 0, 1);

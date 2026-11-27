@@ -320,6 +320,24 @@ body {
   border-color: #000000;
 }
 
+.tile.tile-skeleton {
+  cursor: default;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    var(--tile-bg) 25%,
+    #fff7ec 50%,
+    var(--tile-bg) 75%
+  );
+  background-size: 200% 100%;
+  animation: tile-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes tile-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 @media (max-width: 480px) {
   .tile-grid {
     gap: 6px;

@@ -16,7 +16,7 @@ import "../styles/style.scss";
       <!-- Play By ID Bar (sits in between on desktop, second row on mobile) -->
       <div id="quick-play-bar" class="quick-play-bar">
         <form id="quick-play-form" class="quick-play-form">
-          <span class="url-prefix">svenja.dev/c/</span>
+          <span class="url-prefix">games.svenja.dev/c/</span>
           <input id="quick-play-input" type="text" placeholder="game-id" required autocomplete="off" />
           <button type="submit" class="btn-sm">Play</button>
         </form>
@@ -28,10 +28,9 @@ import "../styles/style.scss";
     </div>
   </header>
 
-  <!-- Bottom-Right Controls (? and settings) -->
+  <!-- Bottom-Right Controls (?) -->
   <aside class="bottom-right-controls">
     <button id="btn-nav-help" class="nav-icon-btn" title="How to play">?</button>
-    <button id="btn-nav-settings" class="nav-icon-btn" title="Google Sheets backend">⚙</button>
   </aside>
 
   <!-- Notification Toast -->
@@ -90,7 +89,7 @@ import "../styles/style.scss";
         <div class="field-row">
           <label for="create-slug">Game URL</label>
           <div class="slug-row">
-            <span class="url-prefix">svenja.dev/c/</span>
+            <span class="url-prefix">games.svenja.dev/c/</span>
             <input id="create-slug" type="text" placeholder="mygame" required autocomplete="off" />
           </div>
           <small>This ID is what you send to friends to play.</small>
@@ -150,6 +149,11 @@ import "../styles/style.scss";
               <input type="text" class="word-input" data-color="purple" placeholder="Word 4" required />
             </div>
           </div>
+        </div>
+
+        <div class="field-row">
+          <label for="create-secret">Admin Passcode</label>
+          <input id="create-secret" type="password" placeholder="Passcode to publish to Google Sheets" autocomplete="off" />
         </div>
 
         <div class="form-actions">
@@ -256,96 +260,6 @@ import "../styles/style.scss";
         </div>
         <p class="mt-10"><small>Click <strong>+ Make a Puzzle</strong> at the top to create your own boards and share them with friends.</small></p>
         <button class="btn-action full-width mt-10" data-close="modal-help">Got it</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Settings (Google Sheets backend) Modal -->
-  <div id="modal-settings" class="modal-overlay hidden">
-    <div class="modal settings-modal">
-      <div class="modal-header">
-        <h3>Google Sheets Backend Setup</h3>
-        <button class="close-btn" data-close="modal-settings">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p class="settings-intro">
-          Connect a free Google Sheet via Google Apps Script to save custom puzzles and sync friend scores across all devices.
-        </p>
-
-        <div class="field-row mt-10">
-          <label for="gas-url-input">Apps Script Web App URL</label>
-          <input id="gas-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-          <small>Leave empty to store games locally in browser.</small>
-        </div>
-
-        <div class="inline-input-row mt-10">
-          <button type="button" id="btn-test-gas" class="btn-action">Test Connection</button>
-          <span id="gas-test-result" class="test-result"></span>
-        </div>
-
-        <div class="mt-10">
-          <button id="btn-save-settings" class="btn-action btn-submit full-width">Save Settings</button>
-        </div>
-
-        <!-- Full Step-by-Step Instructions -->
-        <div class="instructions-section">
-          <h4>Step-by-Step Setup Guide</h4>
-          
-          <div class="step-item">
-            <span class="step-num">1</span>
-            <div>
-              <strong>Create a Google Sheet</strong>
-              <p>Go to <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> to create a new spreadsheet (e.g. named <code>Categories DB</code>).</p>
-            </div>
-          </div>
-
-          <div class="step-item">
-            <span class="step-num">2</span>
-            <div>
-              <strong>Open Apps Script Editor</strong>
-              <p>In your Google Sheet menu, click <strong>Extensions &gt; Apps Script</strong>. <small class="text-muted">(Tip: If you see "Datei kann nicht geöffnet werden", open an Incognito window with only one Google account logged in.)</small></p>
-            </div>
-          </div>
-
-          <div class="step-item">
-            <span class="step-num">3</span>
-            <div>
-              <strong>Paste Backend Code</strong>
-              <p>Delete any default boilerplate in <code>Code.gs</code> and paste the backend code (includes <code>/** @OnlyCurrentDoc */</code> so it only ever accesses this single spreadsheet):</p>
-              <button type="button" id="btn-copy-gas-code" class="btn-sm mt-5">Copy Code.gs Script to Clipboard</button>
-            </div>
-          </div>
-
-          <div class="step-item">
-            <span class="step-num">4</span>
-            <div>
-              <strong>Initialize Columns</strong>
-              <p>In the Apps Script toolbar function dropdown, select <strong><code>initSpreadsheet</code></strong> and click <strong>▷ Run</strong>. Grant permissions when prompted (<em>Advanced &gt; Go to Categories Game API (unsafe) &gt; Allow</em>). You're only authorizing your own code to edit this one sheet. This creates the <code>Games</code> and <code>Results</code> sheets automatically!</p>
-            </div>
-          </div>
-
-          <div class="step-item">
-            <span class="step-num">5</span>
-            <div>
-              <strong>Deploy as Web App</strong>
-              <p>Click the blue <strong>Deploy &gt; New deployment</strong> button:</p>
-              <ul>
-                <li>Select type: <strong>Web app</strong> (gear icon)</li>
-                <li>Execute as: <strong>Me</strong></li>
-                <li>Who has access: <strong>Anyone</strong> <small>(essential so friends can load boards and submit scores without signing in)</small></li>
-              </ul>
-              <p>Click <strong>Deploy</strong> and copy the <strong>Web app URL</strong> (ends in <code>/exec</code>).</p>
-            </div>
-          </div>
-
-          <div class="step-item">
-            <span class="step-num">6</span>
-            <div>
-              <strong>Paste URL &amp; Save</strong>
-              <p>Paste your Web app URL into the input field above, click <strong>Test Connection</strong>, then click <strong>Save Settings</strong>!</p>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   </div>

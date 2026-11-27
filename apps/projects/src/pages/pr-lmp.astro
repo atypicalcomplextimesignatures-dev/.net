@@ -1,0 +1,341 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="PR-LMP — projects.svenja.dev"
+  description="A new electoral voting system: Proportional Representation with Local Member Proportionality."
+>
+  <div class="pr-lmp-container">
+    <!-- Header -->
+    <header class="project-hero">
+      <div class="hero-top">
+        <span class="project-tag">Electoral System</span>
+        <span class="status-badge">Specification in Progress</span>
+      </div>
+      <h1 class="project-title">PR-LMP</h1>
+      <p class="project-subtitle">
+        Proportional Representation with Local Member Proportionality
+      </p>
+      <p class="project-lead">
+        A novel voting system architecture designed to combine genuine local constituency accountability with overarching proportional seat allocation.
+      </p>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="project-grid">
+      <!-- Left Column: Rules & Specification -->
+      <section class="panel specs-panel">
+        <div class="panel-header">
+          <span class="panel-icon">&sect;</span>
+          <h2>System Specification</h2>
+        </div>
+        <div class="panel-body">
+          <div class="spec-card">
+            <div class="spec-num">01</div>
+            <div class="spec-content">
+              <h3>Ballot Mechanics</h3>
+              <p class="spec-note">Awaiting configuration — rules for how voters express preferences (local candidate, party list, or dual-ballot preferences).</p>
+            </div>
+          </div>
+
+          <div class="spec-card">
+            <div class="spec-num">02</div>
+            <div class="spec-content">
+              <h3>District & Constituency Allocation</h3>
+              <p class="spec-note">Rules for local member boundaries, seat thresholds, and member proportionality across constituencies.</p>
+            </div>
+          </div>
+
+          <div class="spec-card">
+            <div class="spec-num">03</div>
+            <div class="spec-content">
+              <h3>Tabulation & Formula</h3>
+              <p class="spec-note">Mathematical calculation methodology (quotas, highest averages, or ranking cascades) for determining winners.</p>
+            </div>
+          </div>
+
+          <div class="spec-card">
+            <div class="spec-num">04</div>
+            <div class="spec-content">
+              <h3>Balance & Leveling</h3>
+              <p class="spec-note">Mechanism for resolving overhang seats, compensatory adjustments, and total assembly representation.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Interactive Simulation Sandbox -->
+      <section class="panel sim-panel">
+        <div class="panel-header">
+          <span class="panel-icon">&#9654;</span>
+          <h2>Interactive Simulator</h2>
+        </div>
+        <div class="panel-body">
+          <div class="sim-placeholder-box">
+            <div class="sim-status-indicator">
+              <span class="pulse-dot"></span>
+              <span class="sim-status-text">Engine Standby</span>
+            </div>
+            <h3>Election Simulation Model</h3>
+            <p>
+              Once the system rules and calculation steps are defined, this interactive engine will let you configure districts, parties, and voter distributions to simulate and visualize seat allocations in real time.
+            </p>
+            <div class="sim-mock-params">
+              <div class="param-row">
+                <span class="param-label">Districts:</span>
+                <span class="param-value">--</span>
+              </div>
+              <div class="param-row">
+                <span class="param-label">Total Assembly Seats:</span>
+                <span class="param-value">--</span>
+              </div>
+              <div class="param-row">
+                <span class="param-label">Threshold:</span>
+                <span class="param-value">--</span>
+              </div>
+              <div class="param-row">
+                <span class="param-label">Formula:</span>
+                <span class="param-value">Pending input</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</Layout>
+
+<style lang="scss">
+  .pr-lmp-container {
+    max-width: 1100px;
+    margin: 2.5rem auto 6rem;
+    padding: 0 1.5rem;
+  }
+
+  .project-hero {
+    margin-bottom: 3rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .project-tag {
+      font-family: "Martian Mono", monospace;
+      font-size: 0.75rem;
+      color: #ffd47d;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .status-badge {
+      font-family: "Martian Mono", monospace;
+      font-size: 0.7rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: rgba(255, 212, 125, 0.12);
+      color: #ffd47d;
+      border: 1px solid rgba(255, 212, 125, 0.25);
+    }
+
+    .project-title {
+      font-family: "Patua One", serif;
+      font-size: 2.75rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0 0 0.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .project-subtitle {
+      font-family: "Martian Mono", monospace;
+      font-size: 1.05rem;
+      color: #ffd47d;
+      margin: 0 0 1rem;
+    }
+
+    .project-lead {
+      font-family: "Kotta One", serif;
+      font-size: 1.15rem;
+      color: #a8a8b4;
+      max-width: 720px;
+      line-height: 1.6;
+      margin: 0;
+    }
+  }
+
+  .project-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+
+    @media (min-width: 820px) {
+      grid-template-columns: 1.1fr 0.9fr;
+    }
+  }
+
+  .panel {
+    background: rgba(22, 22, 29, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+
+    .panel-header {
+      padding: 1.25rem 1.5rem;
+      background: rgba(0, 0, 0, 0.2);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+
+      .panel-icon {
+        color: #ffd47d;
+        font-family: "Martian Mono", monospace;
+        font-size: 1rem;
+      }
+
+      h2 {
+        font-family: "Patua One", serif;
+        font-size: 1.15rem;
+        font-weight: 600;
+        margin: 0;
+        color: #ffffff;
+        letter-spacing: 0.02em;
+      }
+    }
+
+    .panel-body {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      flex: 1;
+    }
+  }
+
+  .spec-card {
+    display: flex;
+    gap: 1rem;
+    padding: 1.2rem;
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    transition: border-color 0.15s ease;
+
+    &:hover {
+      border-color: rgba(255, 212, 125, 0.25);
+    }
+
+    .spec-num {
+      font-family: "Martian Mono", monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #ffd47d;
+      opacity: 0.8;
+      padding-top: 0.1rem;
+    }
+
+    .spec-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+
+      h3 {
+        font-family: "Patua One", serif;
+        font-size: 1rem;
+        font-weight: 600;
+        color: #e2e2e2;
+        margin: 0;
+      }
+
+      .spec-note {
+        font-family: "Kotta One", serif;
+        font-size: 0.9rem;
+        color: #8c8c9a;
+        margin: 0;
+        line-height: 1.45;
+      }
+    }
+  }
+
+  .sim-placeholder-box {
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px dashed rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    padding: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+
+    .sim-status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+
+      .pulse-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #ffd47d;
+        box-shadow: 0 0 8px #ffd47d;
+      }
+
+      .sim-status-text {
+        font-family: "Martian Mono", monospace;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #ffd47d;
+      }
+    }
+
+    h3 {
+      font-family: "Patua One", serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #ffffff;
+      margin: 0 0 0.75rem;
+    }
+
+    p {
+      font-family: "Kotta One", serif;
+      font-size: 0.95rem;
+      color: #8c8c9a;
+      line-height: 1.5;
+      margin: 0 0 1.5rem;
+    }
+  }
+
+  .sim-mock-params {
+    margin-top: auto;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 6px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+
+    .param-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: "Martian Mono", monospace;
+      font-size: 0.8rem;
+
+      .param-label {
+        color: #6e6e7c;
+      }
+
+      .param-value {
+        color: #ffd47d;
+      }
+    }
+  }
+</style>

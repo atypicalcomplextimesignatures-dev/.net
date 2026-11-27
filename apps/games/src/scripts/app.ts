@@ -44,13 +44,12 @@ interface GuessItem {
   'use strict';
 
   // Constants
-  const STORAGE_GAS_URL = 'categories_gas_url';
   const STORAGE_GAMES_PREFIX = 'categories_game_';
   const STORAGE_RESULTS_PREFIX = 'categories_results_';
   const STORAGE_PLAYER_NAME = 'categories_player_name';
 
-  // Default Google Apps Script backend for public games & scores
-  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwlKc6vcmgqfM4oDCAY_OKo6rTOQnKyNDbwgqqpVRl9244yBkN4Ei5XGG8u35Ck8bU/exec';
+  // Cloudflare Worker API URL
+  const API_URL = 'https://games.svenja.dev/api';
 
   const COLOR_EMOJIS: Record<string, string> = {
     yellow: '🟨',
@@ -101,7 +100,6 @@ interface GuessItem {
     puzzleIdTag: document.getElementById('current-puzzle-id'),
     btnNavCreate: document.getElementById('btn-nav-create'),
     btnNavHelp: document.getElementById('btn-nav-help'),
-    btnNavSettings: document.getElementById('btn-nav-settings'),
     quickPlayBar: document.getElementById('quick-play-bar'),
     quickPlayForm: document.getElementById('quick-play-form'),
     quickPlayInput: document.getElementById('quick-play-input')
@@ -137,7 +135,6 @@ interface GuessItem {
     results: document.getElementById('modal-results'),
     leaderboard: document.getElementById('modal-leaderboard'),
     help: document.getElementById('modal-help'),
-    settings: document.getElementById('modal-settings'),
     qr: document.getElementById('modal-qr')
   };
 
@@ -162,13 +159,6 @@ interface GuessItem {
     list: document.getElementById('leaderboard-list')
   };
 
-  const settings = {
-    gasUrlInput: document.getElementById('gas-url-input'),
-    btnTest: document.getElementById('btn-test-gas'),
-    testResult: document.getElementById('gas-test-result'),
-    btnSave: document.getElementById('btn-save-settings')
-  };
-
   const toast = document.getElementById('toast');
   let toastTimer = null;
 
@@ -183,13 +173,8 @@ interface GuessItem {
   }
 
   // ================= STORAGE & BACKEND =================
-  function getGasUrl() {
-    return (localStorage.getItem(STORAGE_GAS_URL) || DEFAULT_GAS_URL || '').trim();
-  }
-
-  function setGasUrl(url) {
-    if (!url || !url.trim()) localStorage.removeItem(STORAGE_GAS_URL);
-    else localStorage.setItem(STORAGE_GAS_URL, url.trim());
+  function getApiUrl() {
+    return API_URL.trim();
   }
 
   function getLocalGame(id: string): Game | null {
@@ -231,10 +216,10 @@ interface GuessItem {
       return { game: DEFAULT_GAME, results: getLocalResults('demo') };
     }
 
-    const gasUrl = getGasUrl();
-    if (gasUrl) {
+    const apiUrl = getApiUrl();
+    if (apiUrl) {
       try {
-        const r = await fetch(`${gasUrl}?action=getGame&id=${encodeURIComponent(cleanId)}`);
+        const r = await fetch(`${apiUrl}?action=getGame&id=${encodeURIComponent(cleanId)}`);
         if (r.ok) {
           const data = await r.json();
           if (data.success && data.game) {
@@ -255,26 +240,27 @@ interface GuessItem {
     throw new Error(`Puzzle "${cleanId}" not found.`);
   }
 
-  async function saveGame(game: Game): Promise<string> {
+  async function saveGame(game: Game, secret = ''): Promise<string> {
     const cleanId = game.id.trim().toLowerCase();
     const gameRecord: Game = { ...game, id: cleanId };
-    saveLocalGame(gameRecord);
 
-    const gasUrl = getGasUrl();
-    if (gasUrl) {
-      const r = await fetch(gasUrl, {
+    const apiUrl = getApiUrl();
+    if (apiUrl) {
+      const r = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'createGame',
           id: cleanId,
           title: game.title,
-          categories: game.categories
+          categories: game.categories,
+          secret: secret
         })
       });
       const data = await r.json();
-      if (!data.success) throw new Error(data.error || 'Failed to save to Google Sheets');
+      if (!data.success) throw new Error(data.error || 'Failed to save puzzle');
     }
+    saveLocalGame(gameRecord);
     return cleanId;
   }
 
@@ -292,10 +278,10 @@ interface GuessItem {
     };
     saveLocalResult(cleanId, item);
 
-    const gasUrl = getGasUrl();
-    if (gasUrl) {
+    const apiUrl = getApiUrl();
+    if (apiUrl) {
       try {
-        await fetch(gasUrl, {
+        await fetch(apiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
@@ -368,8 +354,25 @@ interface GuessItem {
     resetCreateForm();
   }
 
+  function renderLoadingTiles() {
+    play.solvedList.innerHTML = '';
+    play.tileGrid.innerHTML = '';
+    play.btnShuffle.disabled = true;
+    play.btnDeselect.disabled = true;
+    play.btnSubmit.disabled = true;
+
+    for (let i = 0; i < 16; i++) {
+      const card = document.createElement('div');
+      card.className = 'tile tile-skeleton';
+      card.setAttribute('aria-hidden', 'true');
+      card.style.animationDelay = `${(i % 4) * 80 + Math.floor(i / 4) * 80}ms`;
+      play.tileGrid.appendChild(card);
+    }
+  }
+
   // ================= GAME ENGINE =================
   async function loadPuzzle(id) {
+    renderLoadingTiles();
     try {
       const data = await fetchGame(id);
       currentGame = data.game;
@@ -389,6 +392,7 @@ interface GuessItem {
     mistakesRemaining = 4;
     guessHistory = [];
     isRevealing = false;
+    play.btnShuffle.disabled = false;
 
     tiles = [];
     game.categories.forEach((cat) => {
@@ -653,7 +657,7 @@ interface GuessItem {
 
   results.btnShare.addEventListener('click', async () => {
     if (!currentGame) return;
-    const url = `https://svenja.dev/c/${currentGame.id}`;
+    const url = `https://games.svenja.dev/c/${currentGame.id}`;
     const text = [
       `Categories #${currentGame.id}`,
       results.grid.textContent,
@@ -682,7 +686,7 @@ interface GuessItem {
       const isHidden = results.qrWrap.classList.toggle('hidden');
       results.btnToggleQr.textContent = isHidden ? 'Show QR Code' : 'Hide QR Code';
       if (!isHidden && currentGame) {
-        const url = currentGame.id !== 'demo' ? `https://svenja.dev/c/${currentGame.id}` : window.location.origin;
+        const url = currentGame.id !== 'demo' ? `https://games.svenja.dev/c/${currentGame.id}` : window.location.origin;
         renderQrCode(results.qrcode, url, 150);
       }
     });
@@ -832,9 +836,11 @@ interface GuessItem {
         title: creator.titleInput.value.trim() || `Game #${slug}`,
         categories: categories
       };
-      await saveGame(newGame);
+      const secretInput = document.getElementById('create-secret') as HTMLInputElement | null;
+      const secret = secretInput ? secretInput.value.trim() : '';
+      await saveGame(newGame, secret);
 
-      const url = `https://svenja.dev/c/${slug}`;
+      const url = `https://games.svenja.dev/c/${slug}`;
       creator.shareLinkInput.value = url;
       renderQrCode(creator.publishQrcode, url, 160);
       creator.form.classList.add('hidden');
@@ -882,7 +888,7 @@ interface GuessItem {
 
   function openQrModal() {
     if (!currentGame) return;
-    const url = currentGame.id !== 'demo' ? `https://svenja.dev/c/${currentGame.id}` : window.location.origin;
+    const url = currentGame.id !== 'demo' ? `https://games.svenja.dev/c/${currentGame.id}` : window.location.origin;
     const modalQrEl = document.getElementById('modal-qrcode');
     const modalQrLink = document.getElementById('modal-qr-link');
     const modalQrTitle = document.getElementById('qr-modal-title');
@@ -921,12 +927,6 @@ interface GuessItem {
     openModal(modals.help);
   });
 
-  header.btnNavSettings.addEventListener('click', () => {
-    settings.gasUrlInput.value = getGasUrl();
-    settings.testResult.textContent = '';
-    openModal(modals.settings);
-  });
-
   header.quickPlayForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const raw = header.quickPlayInput.value.trim().replace(/^https?:\/\/[^/]+\/c\//i, '').toLowerCase();
@@ -948,62 +948,6 @@ interface GuessItem {
   });
 
   play.btnSubmit.addEventListener('click', submitGuess);
-
-  // Settings
-  settings.btnSave.addEventListener('click', () => {
-    setGasUrl(settings.gasUrlInput.value);
-    closeModal(modals.settings);
-    showToast('Saved');
-  });
-
-  settings.btnTest.addEventListener('click', async () => {
-    const url = settings.gasUrlInput.value.trim();
-    if (!url) {
-      settings.testResult.className = 'test-result error';
-      settings.testResult.textContent = 'Enter URL first';
-      return;
-    }
-    settings.btnTest.disabled = true;
-    settings.testResult.textContent = 'Testing...';
-    try {
-      const res = await fetch(`${url}?action=listRecent`);
-      if (res.ok) {
-        settings.testResult.className = 'test-result success';
-        settings.testResult.textContent = '✓ Connected';
-      } else {
-        throw new Error();
-      }
-    } catch {
-      settings.testResult.className = 'test-result error';
-      settings.testResult.textContent = '✕ Failed';
-    } finally {
-      settings.btnTest.disabled = false;
-    }
-  });
-
-  const btnCopyGasCode = document.getElementById('btn-copy-gas-code');
-  if (btnCopyGasCode) {
-    btnCopyGasCode.addEventListener('click', async () => {
-      btnCopyGasCode.disabled = true;
-      btnCopyGasCode.textContent = 'Copying...';
-      try {
-        const res = await fetch('google-apps-script/Code.gs');
-        if (!res.ok) throw new Error();
-        const code = await res.text();
-        await navigator.clipboard.writeText(code);
-        showToast('Code.gs copied to clipboard!');
-        btnCopyGasCode.textContent = '✓ Copied!';
-      } catch {
-        showToast('See google-apps-script/Code.gs in repo');
-        btnCopyGasCode.textContent = 'Copy Code.gs Script to Clipboard';
-      } finally {
-        setTimeout(() => {
-          btnCopyGasCode.disabled = false;
-          btnCopyGasCode.textContent = 'Copy Code.gs Script to Clipboard';
-        }, 2200);
-      }
-    });
-  }
 
   // Start
   route();

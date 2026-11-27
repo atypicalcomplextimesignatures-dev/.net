@@ -2,6 +2,8 @@
 
 Astro monorepo powered by [pnpm workspaces](https://pnpm.io/workspaces).
 
+See [DESIGN.md](DESIGN.md) for global design standards, tokens, and navigation paradigms.
+
 ## Workspace Structure
 
 ```

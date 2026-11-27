@@ -1,12 +1,26 @@
-// Shared UI Styles (SCSS)
-$ui-primary: #ff5a24;
-$ui-secondary: #26c9ff;
-$ui-radius: 6px;
+// Shared UI Styles & Tokens (SCSS)
+@forward "./tokens";
+@use "./tokens" as *;
 
 :root {
-  --ui-primary: #{$ui-primary};
-  --ui-secondary: #{$ui-secondary};
-  --ui-radius: #{$ui-radius};
+  --color-black: #{$color-primary-black};
+  --color-yellow: #{$color-primary-yellow};
+  --color-white: #{$color-primary-white};
+
+  --ui-bg: #{$color-primary-black};
+  --ui-text: #{$color-primary-white};
+  --ui-accent: #{$color-primary-yellow};
+  --ui-text-muted: #{$text-secondary};
+  --ui-border: #{$border-subtle};
+  --ui-radius: #{$radius-md};
+
+  --ui-primary: #{$categories-yellow};
+  --ui-secondary: #{$categories-blue};
+
+  --font-branding: #{$font-branding};
+  --font-title: #{$font-title};
+  --font-regular: #{$font-regular};
+  --font-mono: #{$font-mono};
 }
 
 .btn {

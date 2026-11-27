@@ -1,0 +1,13 @@
+name = "games-api"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+workers_dev = false
+
+routes = [
+  { pattern = "games.svenja.dev/api*", zone_name = "svenja.dev" }
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "games-db"
+database_id = "34f74048-7d69-4bdc-9ea5-2f0615c521b4"
